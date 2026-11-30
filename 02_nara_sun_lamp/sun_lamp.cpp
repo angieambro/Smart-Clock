@@ -1,80 +1,74 @@
-#pragma once
-
-#include <Arduino.h>
-
-#include "pins.h"  
+#include "sun_lamp.h"
 
 namespace sunlamp {
 
-// Settings: change these to whichever appropriate 
-constexpr bool SUNLAMP_DEMO = true;      // true = quick demo, false = real schedule
-constexpr uint8_t WAKE_HOUR = 7;         // sunrise starts at 07:00 ...
-constexpr uint8_t WAKE_MINUTE = 0;
-constexpr uint16_t RAMP_MINUTES = 30;    // ... gets to full brightness in 30 minutes
-constexpr uint16_t HOLD_MINUTES = 30;    // ... stays at full for 30 minutes, then off
-constexpr uint8_t MAX_BRIGHTNESS = 255;  // 0-255, lower it if the lamp is too bright
-constexpr uint32_t DEMO_RAMP_MS = 5000;  // demo: 5 seconds up, then 5 seconds down
-// The schedule must finish before midnight (07:00 + 30 + 30 minutes is fine).
+namespace {
 
-// The last brightness that was sent to the LEDs (so we only write when it changes).
-static uint8_t currentLevel = 0;
+// Cached PWM state so analogWrite() only runs when a channel changes
+uint8_t curR = 255;
+uint8_t curG = 255;
+uint8_t curB = 255;
 
-// LEDs look much brighter at low PWM values than the numbers suggest.
-// Squaring the level makes the fade look smooth and even to the eye.
-static uint8_t smoothLevel(uint8_t level) {
+// Gamma correction for smooth perceptual LED fading
+uint8_t smoothLevel(uint8_t level) {
   return static_cast<uint8_t>((static_cast<uint16_t>(level) * level) / 255);
 }
 
-// Sets all six LEDs to the same brightness (0-255).
-static void setLevel(uint8_t level) {
-  if (level == currentLevel) {
-    return;
+void setRGB(uint8_t r, uint8_t g, uint8_t b) {
+  if (r != curR) {
+    curR = r;
+    analogWrite(RED_PIN, smoothLevel(r));
   }
-  currentLevel = level;
-  const uint8_t pwm = smoothLevel(level);
-  for (const uint8_t pin : LED_PINS) {
-    analogWrite(pin, pwm);
+  if (g != curG) {
+    curG = g;
+    analogWrite(GREEN_PIN, smoothLevel(g));
+  }
+  if (b != curB) {
+    curB = b;
+    analogWrite(BLUE_PIN, smoothLevel(b));
   }
 }
 
-// Call once from setup().
-static void begin() {
-  for (const uint8_t pin : LED_PINS) {
-    pinMode(pin, OUTPUT);
-    analogWrite(pin, 0);
-  }
-  currentLevel = 0;
-  SerialUSB.println(SUNLAMP_DEMO ? "Sunlamp: demo mode (fades every 10 s)"
-                                 : "Sunlamp: schedule mode");
+}  // namespace
+
+void begin() {
+  pinMode(RED_PIN, OUTPUT);
+  pinMode(GREEN_PIN, OUTPUT);
+  pinMode(BLUE_PIN, OUTPUT);
+  setRGB(0, 0, 0);
+  SerialUSB.println("Sunlamp (Temp/Alarm LEDs): ready on D3/D4/D5");
 }
 
-//   timeValid    - true when the RTC was found
-//   secondsOfDay - the clock time in seconds since midnight (07:15:00 = 26100)
-static void update(bool timeValid, uint32_t secondsOfDay) {
-  if (SUNLAMP_DEMO) {
-    // Fade up for DEMO_RAMP_MS, then down for DEMO_RAMP_MS, over and over.
-    const uint32_t t = millis() % (2UL * DEMO_RAMP_MS);
-    const uint32_t up = (t < DEMO_RAMP_MS) ? t : (2UL * DEMO_RAMP_MS - t);
-    setLevel(static_cast<uint8_t>(up * MAX_BRIGHTNESS / DEMO_RAMP_MS));
+void update(float tempC, bool alarmActive) {
+  // 1. Alarm active: smooth ripple wave across Red -> Green -> Blue
+  if (alarmActive) {
+    const uint32_t halfCycle = ALARM_WAVE_MS / 2;
+    const uint32_t t = millis() % ALARM_WAVE_MS;
+
+    auto wave = [&](uint32_t delayMs) -> uint8_t {
+      const uint32_t p = (t + ALARM_WAVE_MS - delayMs) % ALARM_WAVE_MS;
+      const uint32_t tri = (p < halfCycle) ? p : (ALARM_WAVE_MS - p);
+      return static_cast<uint8_t>((tri * MAX_BRIGHTNESS) / halfCycle);
+    };
+
+    setRGB(wave(0), wave(ALARM_WAVE_MS / 3), wave((2 * ALARM_WAVE_MS) / 3));
     return;
   }
 
-  if (!timeValid) {
-    setLevel(0);  // no clock, so no schedule: keep the lamp off
+  // 2. Sensor not ready / invalid reading: turn all banks off
+  if (isnan(tempC)) {
+    setRGB(0, 0, 0);
     return;
   }
 
-  const uint32_t start = WAKE_HOUR * 3600UL + WAKE_MINUTE * 60UL;
-  const uint32_t rampSeconds = RAMP_MINUTES * 60UL;
-  const uint32_t end = start + rampSeconds + HOLD_MINUTES * 60UL;
-
-  if (secondsOfDay < start || secondsOfDay >= end) {
-    setLevel(0);  // before sunrise or after the lamp's time is over
-  } else if (secondsOfDay < start + rampSeconds) {
-    setLevel(static_cast<uint8_t>(MAX_BRIGHTNESS * (secondsOfDay - start) / rampSeconds));
+  // 3. Normal mode: indicate room temperature range
+  if (tempC < COLD_MAX_C) {
+    setRGB(0, 0, MAX_BRIGHTNESS);  // Cold -> Blue (D5)
+  } else if (tempC >= HOT_MIN_C) {
+    setRGB(MAX_BRIGHTNESS, 0, 0);  // Hot -> Red (D3)
   } else {
-    setLevel(MAX_BRIGHTNESS);  // full sunlight
+    setRGB(0, MAX_BRIGHTNESS, 0);  // Warm / Room temp -> Green (D4)
   }
 }
 
-}  
+}  // namespace sunlamp
