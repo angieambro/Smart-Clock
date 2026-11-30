@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
-#include "pins.h"
+#include "../shared/pins.h"
 
 namespace sunlamp {
 
@@ -12,8 +12,8 @@ constexpr uint8_t BLUE_PIN = 5;   // 3x Blue LEDs (cold)
 
 // Temperature thresholds in Celsius (adjust to taste)
 constexpr float COLD_MAX_C = 18.0f;  // Below 18.0°C -> Blue
-constexpr float HOT_MIN_C = 26.0f;   // 26.0°C and above -> Red
-                                     // 18.0°C to 26.0°C -> Green
+constexpr float HOT_MIN_C = 25.0f;   // 25.0°C and above -> Red
+                                     // 18.0°C to 24.0°C -> Green
 
 // Brightness and alarm wave timing
 constexpr uint8_t MAX_BRIGHTNESS = 255;  // 0-255 overall brightness cap
@@ -23,6 +23,4 @@ constexpr uint32_t ALARM_WAVE_MS = 900;  // Full Red -> Green -> Blue wave cycle
 void begin();
 void update(float tempC, bool alarmActive);
 
-}  // namespace sunlamp
-  updateSunlamp();
-}
+} 
