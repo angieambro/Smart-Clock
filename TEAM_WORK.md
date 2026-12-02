@@ -9,7 +9,7 @@ not yet called from `TalkieToaster.ino`.
 | Owner | Folder | Work to complete |
 | --- | --- | --- |
 | Angie & Feng | `01_angie_feng_master_core/` | Own hardware integration, shared state and pin assignments, RTC/DHT reads, encoder state machine, alarm and countdown logic, temperature thresholds, motor output, and servo sweep. Integrate and review teammate modules. |
-| Nara | `02_nara_sun_lamp/` | Implement non-blocking time-of-day LED brightness using RTC data; turn the lamp off if RTC data is unavailable. |
+| Nara | `02_nara_sun_lamp/` | Implement LED color indications in regards RTC data(hot, normal, cold) ; turn the lamp off if RTC data is unavailable. |
 | Faith | `03_faith_tft_ui/` | Implement the ST7735 layout for clock/date, sensors, alarm/timer, and system status. Clear the display only in initialization and redraw text with a background color. |
 | Thang | `04_thang_alert_leds/` | Implement non-blocking LED patterns for ringing alarms and completed timers. Coordinate LED priority with the master integration. |
 | Binhao Chen | `05_binhao_audio/` | Implement DFPlayer control on `Serial1` and scalable audio events for alarm, timer done, high temperature, and low temperature tracks. |
