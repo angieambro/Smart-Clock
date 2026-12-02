@@ -4,29 +4,28 @@ namespace sunlamp {
 
 namespace {
 
-// Cached PWM state so analogWrite() only runs when a channel changes
-uint8_t curR = 255;
-uint8_t curG = 255;
-uint8_t curB = 255;
+// Last levels written to each bank, so analogWrite() only runs on a change
+uint8_t curR = 0;
+uint8_t curG = 0;
+uint8_t curB = 0;
 
-// Gamma correction for smooth perceptual LED fading
-uint8_t smoothLevel(uint8_t level) {
-  return static_cast<uint8_t>((static_cast<uint16_t>(level) * level) / 255);
-}
+// True when the pins may no longer match curR/curG/curB (at startup, and
+// after the alert module has used the LEDs). Forces a full rewrite.
+bool needsRedraw = true;
 
 void setRGB(uint8_t r, uint8_t g, uint8_t b) {
-  if (r != curR) {
-    curR = r;
-    analogWrite(RED_PIN, smoothLevel(r));
+  if (needsRedraw || r != curR) {V
+    analogWrite(RED_PIN, r);
   }
-  if (g != curG) {
+  if (needsRedraw || g != curG) {
     curG = g;
-    analogWrite(GREEN_PIN, smoothLevel(g));
+    analogWrite(GREEN_PIN, g);
   }
-  if (b != curB) {
+  if (needsRedraw || b != curB) {
     curB = b;
-    analogWrite(BLUE_PIN, smoothLevel(b));
+    analogWrite(BLUE_PIN, b);
   }
+  needsRedraw = false;
 }
 
 }  // namespace
@@ -35,23 +34,15 @@ void begin() {
   pinMode(RED_PIN, OUTPUT);
   pinMode(GREEN_PIN, OUTPUT);
   pinMode(BLUE_PIN, OUTPUT);
+  needsRedraw = true;
   setRGB(0, 0, 0);
-  SerialUSB.println("Sunlamp (Temp/Alarm LEDs): ready on D3/D4/D5");
+  SerialUSB.println("Sun lamp (temperature colours): ready on D3/D4/D5");
 }
 
-void update(float tempC, bool alarmActive) {
-  // 1. Alarm active: smooth ripple wave across Red -> Green -> Blue
-  if (alarmActive) {
-    const uint32_t halfCycle = ALARM_WAVE_MS / 2;
-    const uint32_t t = millis() % ALARM_WAVE_MS;
-
-    auto wave = [&](uint32_t delayMs) -> uint8_t {
-      const uint32_t p = (t + ALARM_WAVE_MS - delayMs) % ALARM_WAVE_MS;
-      const uint32_t tri = (p < halfCycle) ? p : (ALARM_WAVE_MS - p);
-      return static_cast<uint8_t>((tri * MAX_BRIGHTNESS) / halfCycle);
-    };
-
-    setRGB(wave(0), wave(ALARM_WAVE_MS / 3), wave((2 * ALARM_WAVE_MS) / 3));
+void update(float tempC, bool alertLedsActive) {
+  // 1. An alert is using the LEDs: do not touch them, redraw when it ends
+  if (alertLedsActive) {
+    needsRedraw = true;
     return;
   }
 
@@ -61,13 +52,13 @@ void update(float tempC, bool alarmActive) {
     return;
   }
 
-  // 3. Normal mode: indicate room temperature range
+  // 3. Normal mode: indicate the room temperature range
   if (tempC < COLD_MAX_C) {
     setRGB(0, 0, MAX_BRIGHTNESS);  // Cold -> Blue (D5)
   } else if (tempC >= HOT_MIN_C) {
     setRGB(MAX_BRIGHTNESS, 0, 0);  // Hot -> Red (D3)
   } else {
-    setRGB(0, MAX_BRIGHTNESS, 0);  // Warm / Room temp -> Green (D4)
+    setRGB(0, MAX_BRIGHTNESS, 0);  // Room temperature -> Green (D4)
   }
 }
 
