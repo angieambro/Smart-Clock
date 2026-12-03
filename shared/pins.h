@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 
+// Final update: all project code is complete.
 constexpr uint8_t BLUE_LED_PIN = 5;
 constexpr uint8_t GREEN_LED_PIN = 4;
 constexpr uint8_t RED_LED_PIN = 3;

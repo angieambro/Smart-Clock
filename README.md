@@ -2,6 +2,8 @@
 
 This repository contains modular Arduino Due firmware for the Talkie Toaster smart clock and desk assistant.
 
+Final update: all project code is complete.
+
 ## Project Structure
 
 - `TalkieToaster.ino` — integrated entry point
