@@ -23,8 +23,9 @@ The integrated firmware reads the DS3231 RTC and DHT11, drives the TFT and
 encoder, automatically runs the fan for hot/high-humidity conditions, and
 plays the configured DFPlayer tracks when the audio module and microSD card
 are connected. LEDs flash for ringing alarms and completed timers, with alarm
-flashes taking priority. The mode/reset button cycles through Home, Alarm, and
-Timer screens.
+flashes taking priority. Temperature and humidity are refreshed on the TFT
+every 25 seconds. The mode/reset button cycles through Home, Alarm, and Timer
+screens.
 
 Build with `py -m platformio run -e due`. See
 [TEAM_WORK.md](TEAM_WORK.md) for individual assignments and integration steps.
