@@ -21,6 +21,9 @@ constexpr uint32_t CLOCK_INTERVAL_MS = 250;
 constexpr uint32_t BUTTON_DEBOUNCE_MS = 30;
 constexpr uint32_t LONG_PRESS_MS = 800;
 constexpr uint32_t SERVO_STEP_INTERVAL_MS = 20;
+constexpr uint8_t SERVO_MIN_ANGLE = 0;
+constexpr uint8_t SERVO_MAX_ANGLE = 180;
+constexpr uint8_t SERVO_CENTER_ANGLE = 90;
 constexpr uint32_t SNOOZE_INTERVAL_MS = 5UL * 60UL * 1000UL;
 constexpr uint32_t TIMER_MINUTE_STEP_SECONDS = 60;
 constexpr uint32_t MAX_TIMER_SECONDS = 24UL * 60UL * 60UL;
@@ -55,8 +58,7 @@ TimerField editingTimerField = TIMER_HOURS;
 bool snoozeActive = false;
 bool manualMotorRequested = false;
 bool automaticFanRequested = false;
-bool servoWasMoving = false;
-uint8_t servoAngle = 90;
+uint8_t servoAngle = SERVO_CENTER_ANGLE;
 int8_t servoDirection = 1;
 uint32_t lastServoStepAt = 0;
 uint32_t lastSensorErrorAt = 0;
@@ -425,11 +427,6 @@ void updateSnooze(SystemState& state, uint32_t now) {
 
 void updateServo(SystemState& state, uint32_t now) {
   if (!state.motorRunning) {
-    if (servoWasMoving) {
-      servoAngle = 90;
-      fanServo.write(servoAngle);
-      servoWasMoving = false;
-    }
     return;
   }
 
@@ -437,14 +434,14 @@ void updateServo(SystemState& state, uint32_t now) {
     return;
   }
   lastServoStepAt = now;
-  servoWasMoving = true;
 
-  const int16_t nextAngle = static_cast<int16_t>(servoAngle) + servoDirection * 2;
-  if (nextAngle >= 135) {
-    servoAngle = 135;
+  const int16_t nextAngle =
+      static_cast<int16_t>(servoAngle) + servoDirection * 2;
+  if (nextAngle >= SERVO_MAX_ANGLE) {
+    servoAngle = SERVO_MAX_ANGLE;
     servoDirection = -1;
-  } else if (nextAngle <= 45) {
-    servoAngle = 45;
+  } else if (nextAngle <= SERVO_MIN_ANGLE) {
+    servoAngle = SERVO_MIN_ANGLE;
     servoDirection = 1;
   } else {
     servoAngle = static_cast<uint8_t>(nextAngle);
@@ -464,9 +461,19 @@ void initCore(SystemState& state) {
   }
   if (!state.rtcReady) {
     SerialUSB.println("DS3231 not found; check SDA, SCL, and power");
-  } else if (rtc.lostPower()) {
-    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
-    SerialUSB.println("RTC time set from firmware build time");
+  } else {
+    if (rtc.lostPower()) {
+      const DateTime buildTime(F(__DATE__), F(__TIME__));
+      rtc.adjust(buildTime + TimeSpan(0, 0, 0, 30));
+      SerialUSB.println("RTC time set to firmware build time +30s");
+    }
+    const DateTime startupTime = rtc.now();
+    state.currentHour = startupTime.hour();
+    state.currentMinute = startupTime.minute();
+    state.currentSecond = startupTime.second();
+    state.currentYear = startupTime.year();
+    state.currentMonth = startupTime.month();
+    state.currentDay = startupTime.day();
   }
 
   dht.begin();
@@ -474,10 +481,10 @@ void initCore(SystemState& state) {
 
   pinMode(MOTOR_PIN, OUTPUT);
   analogWriteResolution(8);
-  analogWrite(MOTOR_PIN, 0);
+  setMotor(state, false);
   pinMode(SERVO_PIN, OUTPUT);
   fanServo.attach(SERVO_PIN);
-  fanServo.write(90);
+  fanServo.write(servoAngle);
 
   pinMode(ENCODER_A_PIN, INPUT_PULLUP);
   pinMode(ENCODER_B_PIN, INPUT_PULLUP);

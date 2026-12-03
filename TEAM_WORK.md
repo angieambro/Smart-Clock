@@ -1,8 +1,8 @@
 # Team Work Plan
 
 This document records module ownership and the current integration boundaries.
-The master firmware builds independently; teammate module implementations are
-not yet called from `TalkieToaster.ino`.
+The master firmware builds independently; the alert LED module is integrated,
+while the sun-lamp module remains separate.
 
 ## Owners and responsibilities
 
@@ -11,8 +11,8 @@ not yet called from `TalkieToaster.ino`.
 | Angie & Feng | `01_angie_feng_master_core/` | Own hardware integration, shared state and pin assignments, RTC/DHT reads, encoder state machine, alarm and countdown logic, temperature thresholds, motor output, and servo sweep. Integrate and review teammate modules. |
 | Nara | `02_nara_sun_lamp/` | Implement LED color indications in regards RTC data(hot, normal, cold) ; turn the lamp off if RTC data is unavailable. |
 | Faith | `03_faith_tft_ui/` | Implement the ST7735 layout for clock/date, sensors, alarm/timer, and system status. Clear the display only in initialization and redraw text with a background color. |
-| Thang | `04_thang_alert_leds/` | Implement non-blocking LED patterns for ringing alarms and completed timers. Coordinate LED priority with the master integration. |
-| Binhao Chen | `05_binhao_audio/` | Implement DFPlayer control on `Serial1` and scalable audio events for alarm, timer done, high temperature, and low temperature tracks. |
+| Thang | `04_thang_alert_leds/` | Integrated non-blocking LED patterns for alarms, timers, and temperature/humidity status. |
+| Binhao Chen | `05_binhao_audio/` | Integrated DFPlayer control on `Serial3` (Due D14/D15) for alarm, timer, temperature, humidity, and night-time reminders. |
 
 ## Shared files and integration
 
@@ -21,8 +21,8 @@ not yet called from `TalkieToaster.ino`.
   before changing shared fields or interfaces.
 - Each owner implements only their module folder. Avoid including another
   owner's module directly; use shared state and declared interfaces.
-- The `.cpp` files in folders `02`-`05` are placeholders. Their folders are
-  excluded from the PlatformIO build until the master leads integrate them.
+- `02_nara_sun_lamp/` remains a standalone module and is excluded from the
+  PlatformIO build. The integrated alert LEDs use the shared LED pins.
 - Standalone module test sketches can be added by each owner in their own
   folder; keep them separate from the integrated PlatformIO build.
 

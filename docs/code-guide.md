@@ -14,15 +14,18 @@ fan and audio alerts.
   servo.
 - `03_faith_tft_ui/` renders the current screen.
 - `05_binhao_audio/` sends the selected MP3 track commands to the DFPlayer.
-- `02_nara_sun_lamp/` and `04_thang_alert_leds/` remain separate modules.
+- `04_thang_alert_leds/` blinks all three color groups for ringing alarms and
+  completed timers, with alarms taking priority. Otherwise, red indicates high
+  temperature, blue indicates low temperature, and green indicates normal
+  temperature; the LEDs stay off if the DHT11 is unavailable.
 
 ## Startup and Main Loop
 
 Arduino calls `setup()` once. It starts native USB logging and initializes the
 master core without waiting for a serial connection.
 
-The root sketch updates the core, then sends the latest state to the display
-and audio modules.
+The root sketch updates the core and alert LEDs, then sends the latest state
+to the display and audio modules.
 
 ## Encoder and Modes
 
@@ -49,18 +52,21 @@ the RTC lost power, its time is initialized from the firmware build time. The
 alarm triggers once per day at its configured hour and minute.
 
 The DHT11 is read every two seconds. High/low temperature alerts activate at
-35 C and 18 C. The fan starts at 33 C and stops when the temperature is at or
-below 31 C and humidity is below 65%. High humidity activates at 70% and low
-humidity at 20%; high humidity also requests the fan.
+35 C and 18 C. High/low humidity alerts activate at 70% and 20%. The fan
+starts at 33 C or 70% humidity and stops when the temperature is at or below
+31 C and humidity is below 65%.
 
 The countdown uses elapsed `millis()` time, so it continues without blocking
 the encoder, clock, or other updates.
 
 ## Display, LEDs, and Audio
 
-The master core drives motor PWM on D9 and sweeps the SG90 signal on D8
-between 45 and 135 degrees while active, returning to 90 degrees when the motor
-stops. DFPlayer audio uses `/MP3/0001.mp3` through `/MP3/0009.mp3` on its
+The motor output on D10 follows the manual request and automatic temperature/
+humidity thresholds. While it runs, the SG90 on D9 sweeps between 0 and 180
+degrees, then holds its last position when the motor stops. Use a separate,
+current-capable 3.3 V supply for the motor and a separate 5 V supply for the
+servo; share ground with the Due, and do not power either load from the Due's
+headers. DFPlayer audio uses `/MP3/0001.mp3` through `/MP3/0009.mp3` on its
 microSD card; timer completions alternate between tracks 0001 and 0004.
 
 ## Safe Changes and Testing
@@ -69,8 +75,9 @@ microSD card; timer completions alternate between tracks 0001 and 0004.
 - Adjust the temperature thresholds in
   `01_angie_feng_master_core/core_logic.cpp`.
 - Build the master firmware with PlatformIO before uploading.
-- For Phase 1, power the Due from 5 V Micro-USB; leave the motor, servo, and
-  DFPlayer disconnected. Do not apply 5 V to Due signal pins or power
-  high-current loads from the Due's headers.
+- Power the Due from 5 V Micro-USB. Use separate supplies and driver wiring
+  for the motor, servo, and DFPlayer as described in [hardware.md](hardware.md).
+  Do not apply 5 V to Due signal pins or power high-current loads from the
+  Due's headers.
 - Read [hardware.md](hardware.md) and [COPILOT_MASTER_SPEC.md](../COPILOT_MASTER_SPEC.md)
   before wiring or changing the master core.

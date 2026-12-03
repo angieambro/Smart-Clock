@@ -1,7 +1,7 @@
 #include "audio_player.h"
 
 // ============================================================
-// Binhao's audio module — DFPlayer Mini driver over Serial1
+// Binhao's audio module — DFPlayer Mini driver over Serial3 (D14/D15)
 //
 // Design rules (from TEAM_WORK.md / COPILOT_MASTER_SPEC.md):
 //   * fully non-blocking: no delay(), no waiting for serial
@@ -71,7 +71,7 @@ void sendCommand(uint8_t cmd, uint16_t arg) {
     (uint8_t)(checksum >> 8), (uint8_t)(checksum & 0xFF),
     0xEF
   };
-  Serial1.write(frame, sizeof(frame));
+  Serial3.write(frame, sizeof(frame));
   lastCmdMs = millis();
 
 #if AUDIO_DEBUG
@@ -128,7 +128,7 @@ void stopPlayback() {
 // initAudio() — call once from setup()
 // ------------------------------------------------------------
 void initAudio() {
-  Serial1.begin(9600);  // DFPlayer factory baud rate
+  Serial3.begin(9600);  // DFPlayer factory baud rate; TX3=D14, RX3=D15
 
   if (AUDIO_BUSY_PIN != 255) {
     pinMode(AUDIO_BUSY_PIN, INPUT);  // BUSY is LOW while a track plays

@@ -422,6 +422,12 @@ namespace {
   } else if (s.activeAlert == AlertType::TEMP_LOW) {
     bgColor   = C_COLD;
     textColor = ST77XX_BLACK;
+  } else if (s.activeAlert == AlertType::HUMIDITY_HIGH) {
+    bgColor   = C_CYAN;
+    textColor = ST77XX_BLACK;
+  } else if (s.activeAlert == AlertType::HUMIDITY_LOW) {
+    bgColor   = C_BLUE;
+    textColor = ST77XX_WHITE;
   }
 
   if (force) {
@@ -467,6 +473,28 @@ namespace {
       display.setTextColor(ST77XX_WHITE, bgColor);
       display.setCursor(12, 54);
       display.print("Too Cold!");
+  } else if (s.activeAlert == AlertType::HUMIDITY_HIGH) {
+      display.setTextSize(2);
+      display.setCursor(14, 18);
+      display.print("HUMIDITY");
+      display.setCursor(14, 42);
+      display.print("VERY HIGH!");
+      display.setTextSize(1);
+      display.setCursor(14, 72);
+      display.print("Reading: ");
+      display.print(static_cast<int>(round(s.humidityPercent)));
+      display.print("%");
+  } else if (s.activeAlert == AlertType::HUMIDITY_LOW) {
+      display.setTextSize(2);
+      display.setCursor(14, 18);
+      display.print("HUMIDITY");
+      display.setCursor(14, 42);
+      display.print("VERY LOW!");
+      display.setTextSize(1);
+      display.setCursor(14, 72);
+      display.print("Reading: ");
+      display.print(static_cast<int>(round(s.humidityPercent)));
+      display.print("%");
   }
 
   display.setTextSize(1);

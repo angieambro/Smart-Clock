@@ -10,7 +10,7 @@ This repository contains modular Arduino Due firmware for the Talkie Toaster sma
 - `01_angie_feng_master_core/` — clock, sensor, alarm, timer, encoder, motor, and servo logic
 - `02_nara_sun_lamp/` — implementation scaffold for Nara
 - `03_faith_tft_ui/` — implementation scaffold for Faith
-- `04_thang_alert_leds/` — implementation scaffold for Thang
+- `04_thang_alert_leds/` — non-blocking alarm and timer LED patterns
 - `05_binhao_audio/` — implementation scaffold for Binhao
 - `docs/` — hardware notes and beginner code guide
 - `platformio.ini` — Arduino Due settings and required libraries
@@ -22,7 +22,9 @@ This repository contains modular Arduino Due firmware for the Talkie Toaster sma
 The integrated firmware reads the DS3231 RTC and DHT11, drives the TFT and
 encoder, automatically runs the fan for hot/high-humidity conditions, and
 plays the configured DFPlayer tracks when the audio module and microSD card
-are connected. The mode/reset button cycles through Home, Alarm, and Timer screens.
+are connected. LEDs flash for ringing alarms and completed timers, with alarm
+flashes taking priority. The mode/reset button cycles through Home, Alarm, and
+Timer screens.
 
 Build with `py -m platformio run -e due`. See
 [TEAM_WORK.md](TEAM_WORK.md) for individual assignments and integration steps.

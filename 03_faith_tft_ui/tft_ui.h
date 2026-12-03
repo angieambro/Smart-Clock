@@ -8,7 +8,7 @@
  * - ALARM (UiMode::ALARM_SETUP): Editable HH:MM alarm time and ENABLED/DISABLED status.
  * - TIMER (UiMode::TIMER_SETUP): Editable HH:MM:SS countdown timer, max 24 hours.
  * - ALERTS (AlertType): Full-screen alerts for RTC_ALARM ("Good Morning!"),
- *   TIMER_DONE ("Time's Up!" + flashing 00:00), TEMP_HIGH ("Too Hot!"), and TEMP_LOW ("Too Cold!").
+ *   TIMER_DONE ("Time's Up!" + flashing 00:00), temperature, and humidity.
  *
  * Expected Rotary Encoder Controls:
  * - K0: Cycles bottom tabs (HOME -> ALARM -> TIMER).
@@ -52,7 +52,9 @@ enum class AlertType : uint8_t {
   RTC_ALARM,
   TIMER_DONE,
   TEMP_HIGH,
-  TEMP_LOW
+  TEMP_LOW,
+  HUMIDITY_HIGH,
+  HUMIDITY_LOW
 };
 
 struct UiState {

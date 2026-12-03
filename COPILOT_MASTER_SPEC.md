@@ -1,11 +1,9 @@
 # Talkie Toaster — Master Firmware Scope
 
-The executable firmware currently contains the root `TalkieToaster.ino`, its
-PlatformIO bridge in `src/main.cpp`, the core module in
-`01_angie_feng_master_core/`, and shared definitions in `shared/`. Teammate
-folders `02_nara_sun_lamp/`, `03_faith_tft_ui/`, `04_thang_alert_leds/`, and
-`05_binhao_audio/` remain as empty implementation scaffolds; their `.cpp` files
-are excluded from the master build until their owners are ready.
+The executable firmware contains the root `TalkieToaster.ino`, its PlatformIO
+bridge in `src/main.cpp`, the core module, TFT, alert LED, and audio modules,
+and shared definitions. The sun-lamp module in `02_nara_sun_lamp/` remains
+separate and is excluded from the master build until it is integrated.
 
 ## Hardware constraints
 
@@ -14,8 +12,9 @@ are excluded from the master build until their owners are ready.
   connection.
 - Phase 1 power is through the Due Micro-USB port. Do not use a 5 V power
   bank on the barrel jack.
-- During Phase 1, keep the DC motor, SG90 servo, and DFPlayer disconnected.
-  Do not power high-current devices from the Due's 3V3/5V pins.
+- Do not power the DC motor, SG90 servo, or DFPlayer from the Due's 3V3/5V
+  pins. Use separate, appropriately rated supplies and connect their grounds
+  to Due GND.
 - For Phase 2, verify the external buck converter output before attaching
   loads, and use a common ground.
 - Preserve the canonical pin assignments in `shared/pins.h`.
@@ -36,10 +35,11 @@ are excluded from the master build until their owners are ready.
   the selected hour, minute, or second in one-unit or 10-second steps,
   respectively, up to 24 hours. Short press advances the field; long press
   starts or pauses the timer; holding the mode/reset button resets it to 00:00:00.
-- Long press toggles the motor in normal mode. While an alarm is active,
+- Long press toggles the motor request in normal mode; the motor also starts
+  automatically at high temperature or humidity. While an alarm is active,
   short press dismisses it and long press snoozes it for five minutes.
-- Drive the motor output on D9 and sweep the SG90 signal on D8 from 45 to
-  135 degrees while the motor is running; return to 90 degrees when stopped.
+- Drive the motor through its transistor driver on D10 and sweep the SG90
+  signal on D9 between 0 and 180 degrees while the motor is running.
 - Use `millis()` for timing. Do not use `delay()` in the main loop or update
   functions.
 

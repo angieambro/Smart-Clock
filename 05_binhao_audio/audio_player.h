@@ -43,7 +43,7 @@ constexpr uint8_t TRACK_GOOD_NIGHT = 9;
 constexpr uint32_t AUDIO_ALARM_RETRIGGER_MS = 2600;
 
 // Master volume, 0 (silent) .. 30 (max)
-constexpr uint8_t AUDIO_VOLUME = 15;
+constexpr uint8_t AUDIO_VOLUME = 30;
 
 // Optional hardware BUSY pin (DFPlayer BUSY line is LOW while playing).
 // Set to a real Due pin and wire DFPlayer BUSY -> that pin to enable,

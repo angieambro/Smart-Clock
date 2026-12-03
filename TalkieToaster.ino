@@ -2,6 +2,7 @@
 
 #include "03_faith_tft_ui/tft_ui.h"
 #include "01_angie_feng_master_core/core_logic.h"
+#include "04_thang_alert_leds/alert_leds.h"
 #include "05_binhao_audio/audio_player.h"
 #include "shared/pins.h"
 
@@ -13,12 +14,14 @@ UiState uiState;
 void setup() {
   SerialUSB.begin(115200);
   initCore(systemState);
+  initAlertLeds();
   initTftUi();
   initAudio();
 }
 
 void loop() {
   updateCore(systemState);
+  updateAlertLeds(systemState);
   updateAudio(systemState);
 
   uiState.rtcReady = systemState.rtcReady;
@@ -62,6 +65,10 @@ void loop() {
     uiState.activeAlert = AlertType::TEMP_HIGH;
   } else if (systemState.lowTempAlert) {
     uiState.activeAlert = AlertType::TEMP_LOW;
+  } else if (systemState.highHumidityAlert) {
+    uiState.activeAlert = AlertType::HUMIDITY_HIGH;
+  } else if (systemState.lowHumidityAlert) {
+    uiState.activeAlert = AlertType::HUMIDITY_LOW;
   } else {
     uiState.activeAlert = AlertType::NONE;
   }
